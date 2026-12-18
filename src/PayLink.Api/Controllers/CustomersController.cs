@@ -119,6 +119,41 @@ public class CustomersController : ControllerBase
 
         customer.IsBlocked = false;
         customer.BlockedUntil = null;
+        _context.AuditLogs.Add(new AuditLog
+        {
+            Entity = "Customer",
+            EntityId = customer.Id.ToString(),
+            Action = "Unblocked",
+            PerformedBy = "Support",
+            Date = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync();
+
+        return Ok(customer);
+    }
+
+    // POST api/customers/5/block
+    // FR-21: support can also manually block an account (not just the
+    // automatic velocity block in FraudCheckService).
+    [HttpPost("{id}/block")]
+    public async Task<ActionResult<Customer>> Block(int id)
+    {
+        var customer = await _context.Customers.FindAsync(id);
+        if (customer == null)
+        {
+            return NotFound();
+        }
+
+        customer.IsBlocked = true;
+        customer.BlockedUntil = null; // manual block has no automatic expiry
+        _context.AuditLogs.Add(new AuditLog
+        {
+            Entity = "Customer",
+            EntityId = customer.Id.ToString(),
+            Action = "ManuallyBlocked",
+            PerformedBy = "Support",
+            Date = DateTime.UtcNow
+        });
         await _context.SaveChangesAsync();
 
         return Ok(customer);
