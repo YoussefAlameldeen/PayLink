@@ -34,6 +34,16 @@ public class AgentsController : ControllerBase
 
         // Commission goes into the agent's own wallet, same as a customer's (FR-17).
         _context.Wallets.Add(new Wallet { AgentId = agent.Id });
+
+        _context.AuditLogs.Add(new AuditLog
+        {
+            Entity = "Agent",
+            EntityId = agent.Id.ToString(),
+            Action = "Created",
+            PerformedBy = "Admin",
+            Date = DateTime.UtcNow
+        });
+
         await _context.SaveChangesAsync();
 
         return CreatedAtAction(nameof(GetAll), new { id = agent.Id }, agent);
