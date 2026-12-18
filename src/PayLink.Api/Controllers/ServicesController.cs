@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using PayLink.Api.Dtos;
 using PayLink.Application.Billers;
 using PayLink.Application.Services;
+using PayLink.Domain.Entities;
 using PayLink.Infrastructure.Data;
 
 namespace PayLink.Api.Controllers;
@@ -50,6 +51,28 @@ public class ServicesController : ControllerBase
             Fee = fee,
             Total = amountDue + fee
         });
+    }
+
+    // POST api/services
+    // Admin: add a service (with its fee rule) to an existing biller.
+    [HttpPost]
+    public async Task<ActionResult<Service>> Create(CreateServiceRequest request)
+    {
+        var service = new Service
+        {
+            BillerId = request.BillerId,
+            Name = request.Name,
+            RequiredField = request.RequiredField,
+            MinAmount = request.MinAmount,
+            MaxAmount = request.MaxAmount
+        };
+        _context.Services.Add(service);
+        await _context.SaveChangesAsync();
+
+        _context.Fees.Add(new Fee { ServiceId = service.Id, Type = request.FeeType, Amount = request.FeeAmount });
+        await _context.SaveChangesAsync();
+
+        return CreatedAtAction(nameof(GetFee), new { serviceId = service.Id }, service);
     }
 
     // GET api/services/3/fee?amount=350
