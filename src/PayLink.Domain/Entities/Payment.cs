@@ -14,4 +14,5 @@ public class Payment
     public string Status { get; set; } = "Initiated";
     public string? BillerReference { get; set; }
     public DateTime Date { get; set; }
+    public int RetryCount { get; set; }
 }
