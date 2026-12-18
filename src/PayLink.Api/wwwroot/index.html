@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>PayLink</title>
+<style>
+body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; }
+label { display: block; margin-top: 0.75rem; }
+input { width: 100%; padding: 0.25rem; }
+button { margin-top: 0.75rem; padding: 0.4rem 0.8rem; }
+pre { background: #f0f0f0; padding: 0.75rem; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>PayLink</h1>
+
+<h3>1. Create customer + top up</h3>
+<label>Name <input id="name" value="Demo User"></label>
+<label>Phone <input id="phone" value="0100000000"></label>
+<label>Top-up amount <input id="topup" value="500"></label>
+<button onclick="createCustomer()">Create and top up</button>
+
+<h3>2. Pay a bill</h3>
+<label>Customer id <input id="customerId"></label>
+<label>Service id <input id="serviceId" value="1"></label>
+<label>Amount <input id="amount" value="50"></label>
+<button onclick="payBill()">Pay</button>
+
+<h3>3. Check balance / notifications</h3>
+<button onclick="checkBalance()">Balance</button>
+<button onclick="checkNotifications()">Notifications</button>
+
+<pre id="output">Results show here.</pre>
+
+<script>
+const api = (path, opts) => fetch(path, opts).then(r => r.json());
+const show = (data) => document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+
+async function createCustomer() {
+  const name = document.getElementById('name').value;
+  const phone = document.getElementById('phone').value;
+  const topup = Number(document.getElementById('topup').value);
+  const customer = await api('/api/customers', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name, phone }) });
+  await api(`/api/wallets/${customer.id}/topup`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ amount: topup }) });
+  document.getElementById('customerId').value = customer.id;
+  show(customer);
+}
+
+async function payBill() {
+  const customerId = Number(document.getElementById('customerId').value);
+  const serviceId = Number(document.getElementById('serviceId').value);
+  const amountDue = Number(document.getElementById('amount').value);
+  const payment = await api('/api/payments', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ customerId, serviceId, amountDue, idempotencyKey: `ui-${Date.now()}` })
+  });
+  show(payment);
+}
+
+async function checkBalance() {
+  const customerId = document.getElementById('customerId').value;
+  show(await api(`/api/wallets/${customerId}/balance`));
+}
+
+async function checkNotifications() {
+  const customerId = document.getElementById('customerId').value;
+  show(await api(`/api/customers/${customerId}/notifications`));
+}
+</script>
+</body>
+</html>
