@@ -61,7 +61,10 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<PayLinkDbContext>();
-    db.Database.Migrate();
+    if (db.Database.IsRelational())
+    {
+        db.Database.Migrate(); // the integration-test factory swaps in an InMemory provider, which skips this
+    }
 
     // The business-rule settings from section 2.6 of the brief. Inserted once,
     // the first time the Settings table is empty (fresh Docker container, fresh CI database).
@@ -98,3 +101,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Exposed so WebApplicationFactory<Program> can host this app in integration tests.
+public partial class Program { }
