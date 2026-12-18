@@ -1,0 +1,17 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "PayLink#2026"
+    ports:
+      - "1433:1433"
+
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__PayLinkDb: "Server=db;Database=PayLinkDb;User Id=sa;Password=PayLink#2026;TrustServerCertificate=True;"
+    depends_on:
+      - db
