@@ -23,6 +23,8 @@ public class ElectroCoAdapter : IBillerAdapter
         return Task.FromResult(BillerResult.Ok(reference));
     }
 
+    public Task<decimal> InquireAsync(string billerInput) => Task.FromResult(MockBillAmount.For(billerInput));
+
     private static string BuildSignature(long amountInPiasters) =>
         Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
             System.Text.Encoding.UTF8.GetBytes($"electroco-v2:{amountInPiasters}")))[..16];

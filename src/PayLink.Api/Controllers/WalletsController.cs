@@ -69,4 +69,24 @@ public class WalletsController : ControllerBase
             Held = held
         });
     }
+
+    // GET api/wallets/5/transactions
+    // FR-3: full transaction history for the customer's wallet.
+    [HttpGet("{customerId}/transactions")]
+    public async Task<ActionResult<List<TransactionResponse>>> GetTransactions(int customerId)
+    {
+        var wallet = await _context.Wallets.FirstOrDefaultAsync(w => w.CustomerId == customerId);
+        if (wallet == null)
+        {
+            return NotFound();
+        }
+
+        var transactions = await _context.Transactions
+            .Where(t => t.WalletId == wallet.Id)
+            .OrderByDescending(t => t.Id)
+            .Select(t => new TransactionResponse { Id = t.Id, Type = t.Type, Amount = t.Amount, PaymentId = t.PaymentId, Date = t.Date })
+            .ToListAsync();
+
+        return Ok(transactions);
+    }
 }

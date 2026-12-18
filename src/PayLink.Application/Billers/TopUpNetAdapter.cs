@@ -19,4 +19,6 @@ public class TopUpNetAdapter : IBillerAdapter
         var reference = "TUN-" + Guid.NewGuid().ToString("N")[..8].ToUpper();
         return Task.FromResult(BillerResult.Ok(reference));
     }
+
+    public Task<decimal> InquireAsync(string billerInput) => Task.FromResult(MockBillAmount.For(billerInput));
 }
