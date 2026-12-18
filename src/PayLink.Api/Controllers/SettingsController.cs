@@ -36,6 +36,16 @@ public class SettingsController : ControllerBase
         }
 
         setting.SettingValue = request.Value;
+
+        _context.AuditLogs.Add(new AuditLog
+        {
+            Entity = "Setting",
+            EntityId = setting.SettingKey,
+            Action = "Updated",
+            PerformedBy = "Admin",
+            Date = DateTime.UtcNow
+        });
+
         await _context.SaveChangesAsync();
 
         return Ok(setting);
