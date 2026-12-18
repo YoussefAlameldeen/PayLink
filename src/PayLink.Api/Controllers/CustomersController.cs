@@ -81,6 +81,31 @@ public class CustomersController : ControllerBase
         return Ok(notifications);
     }
 
+    // POST api/customers/5/verify
+    // FR-2: raises the customer's daily limit from Basic to Verified.
+    [HttpPost("{id}/verify")]
+    public async Task<ActionResult<Customer>> Verify(int id)
+    {
+        var customer = await _context.Customers.FindAsync(id);
+        if (customer == null)
+        {
+            return NotFound();
+        }
+
+        customer.VerificationLevel = "Verified";
+        _context.AuditLogs.Add(new AuditLog
+        {
+            Entity = "Customer",
+            EntityId = customer.Id.ToString(),
+            Action = "Verified",
+            PerformedBy = "Support",
+            Date = DateTime.UtcNow
+        });
+        await _context.SaveChangesAsync();
+
+        return Ok(customer);
+    }
+
     // POST api/customers/5/unblock
     // FR-21: support can manually lift a velocity block.
     [HttpPost("{id}/unblock")]

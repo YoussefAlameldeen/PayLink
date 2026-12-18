@@ -12,4 +12,6 @@ public class SlowBillerAdapter : IBillerAdapter
         await Task.Delay(300);
         return BillerResult.Ok("SLOW-OK");
     }
+
+    public Task<decimal> InquireAsync(string billerInput) => Task.FromResult(100m);
 }
