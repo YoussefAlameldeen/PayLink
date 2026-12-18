@@ -45,6 +45,7 @@ builder.Services.AddScoped<IPaymentObserver, PushObserver>();
 builder.Services.AddScoped<IPaymentNotifier, PaymentNotifier>();
 
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddHostedService<PayLink.Api.UnknownPaymentRetryJob>();
 
 builder.Services.AddScoped<IReconciliationService, ReconciliationService>();
 

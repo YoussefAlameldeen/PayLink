@@ -226,6 +226,39 @@ public class PaymentService : IPaymentService
         return payment;
     }
 
+    public async Task<Payment> RetryUnknownPaymentAsync(long paymentId)
+    {
+        var payment = await _context.Payments.FindAsync(paymentId)
+            ?? throw new KeyNotFoundException("Payment not found.");
+
+        if (payment.Status != "Unknown")
+        {
+            return payment;
+        }
+
+        var service = await _context.Services.FindAsync(payment.ServiceId)
+            ?? throw new KeyNotFoundException("Service not found.");
+        var biller = await _context.Billers.FindAsync(service.BillerId)
+            ?? throw new KeyNotFoundException("Biller not found.");
+        var adapter = _billerAdapterResolver.Resolve(biller.Name);
+
+        payment.RetryCount++;
+        var result = await adapter.PayAsync(payment.Total, "RETRY");
+
+        if (result.Success)
+        {
+            return await HandleCallbackAsync(paymentId, true, result.Reference, null);
+        }
+
+        if (payment.RetryCount >= 3)
+        {
+            return await HandleCallbackAsync(paymentId, false, null, "Still unknown after 3 retries.");
+        }
+
+        await _context.SaveChangesAsync(); // persist RetryCount, payment stays Unknown
+        return payment;
+    }
+
     private async Task CompletePaymentAsync(Wallet wallet, Payment payment, string? reference)
     {
         // Step 7b: the biller confirms. The hold becomes a final, spent charge.
