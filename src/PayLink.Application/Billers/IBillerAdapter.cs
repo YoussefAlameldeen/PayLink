@@ -13,4 +13,8 @@ public interface IBillerAdapter
     // Sending "FAIL" as the input is how these mock adapters are told to
     // fail on purpose, as the brief asks for.
     Task<BillerResult> PayAsync(decimal amount, string billerInput);
+
+    // FR-8: ask the biller what the customer owes, before paying.
+    // Mocked deterministically from billerInput, since there is no real biller here.
+    Task<decimal> InquireAsync(string billerInput);
 }

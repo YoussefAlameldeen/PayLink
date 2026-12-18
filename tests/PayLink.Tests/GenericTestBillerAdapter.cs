@@ -9,4 +9,6 @@ public class GenericTestBillerAdapter : IBillerAdapter
 
     public Task<BillerResult> PayAsync(decimal amount, string billerInput) =>
         Task.FromResult(BillerResult.Ok("GEN-" + Guid.NewGuid().ToString("N")[..8]));
+
+    public Task<decimal> InquireAsync(string billerInput) => Task.FromResult(20m);
 }

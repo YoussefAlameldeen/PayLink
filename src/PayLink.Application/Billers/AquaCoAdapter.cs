@@ -28,4 +28,10 @@ public class AquaCoAdapter : IBillerAdapter
         var reference = "AQA-" + Guid.NewGuid().ToString("N")[..8].ToUpper();
         return BillerResult.Ok(reference);
     }
+
+    public async Task<decimal> InquireAsync(string billerInput)
+    {
+        await Task.Delay(50);
+        return MockBillAmount.For(billerInput);
+    }
 }
