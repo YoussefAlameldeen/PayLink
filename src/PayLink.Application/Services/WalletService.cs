@@ -36,6 +36,16 @@ public class WalletService : IWalletService
             Date = DateTime.UtcNow
         });
 
+        // FR-25: every money movement gets an audit record.
+        _context.AuditLogs.Add(new AuditLog
+        {
+            Entity = "Wallet",
+            EntityId = wallet.Id.ToString(),
+            Action = "ToppedUp",
+            PerformedBy = "Customer",
+            Date = DateTime.UtcNow
+        });
+
         await _context.SaveChangesAsync();
 
         var newBalance = await _context.Transactions

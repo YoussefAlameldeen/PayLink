@@ -51,6 +51,16 @@ public class BillersController : ControllerBase
 
         biller.Name = request.Name;
         biller.IsActive = request.IsActive;
+
+        _context.AuditLogs.Add(new AuditLog
+        {
+            Entity = "Biller",
+            EntityId = biller.Id.ToString(),
+            Action = "Updated",
+            PerformedBy = "Admin",
+            Date = DateTime.UtcNow
+        });
+
         await _context.SaveChangesAsync();
 
         return Ok(biller);
