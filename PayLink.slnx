@@ -7,5 +7,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PayLink.Tests/PayLink.Tests.csproj" />
+    <Project Path="tests/PayLink.IntegrationTests/PayLink.IntegrationTests.csproj" />
   </Folder>
 </Solution>
