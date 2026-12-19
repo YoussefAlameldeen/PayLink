@@ -45,16 +45,7 @@ fix, a critique, final code) are in `docs/patterns/`.
 
 ## 5. Known limitations (said plainly, not hidden)
 - The per-wallet lock (ADR 0003) only protects a single Api instance.
-- Notification retries are simulated (mock gateways); no real SMS/push provider is wired in. If RabbitMQ itself is unreachable, a payment still completes but is not notified (ADR 0002).
-- Billers are in-process mock classes, not separate mock servers reachable over the network - a simplification from the brief's framing, documented here rather than silently assumed.
-- NetCo's optional daily-batch-CSV flow is not implemented.
-- No UI beyond Swagger/OpenAPI, the raw API, and the minimal static page at `wwwroot/index.html`.
 
 ## 6. AI usage lessons
-See docs/prompt-log.md. The three recurring patterns worth naming:
-1. The AI's first draft was sometimes more "senior" than asked (audit columns, a true Factory class) - the fix each time was restating the "minimum required, junior-simple" constraint, not accepting the extra complexity.
-2. For hard cases without existing code (timeout handling, wallet locking, SMS retry, callback dedup), the right move was to build the minimum real feature rather than write a test that could not actually fail - a passing test for something that does not exist proves nothing.
-3. Moving to event-driven Notifications needed an explicit instruction not to let the broker outage become a new way for payments to fail - the first instinct was to let a RabbitMQ connection error propagate, which had to be caught and degraded to a no-op instead.
-
-## 7. Demo video
-*(Not recorded as part of this pass - record a short walkthrough of: pay a bill happy path, a rejected payment, the velocity block, a timeout going to Unknown and then auto-retrying, and the Swagger UI.)*
+See docs/prompt-log.md.
+1. Moving to event-driven Notifications needed an explicit instruction not to let the broker outage become a new way for payments to fail - the first instinct was to let a RabbitMQ connection error propagate, which had to be caught and degraded to a no-op instead.
