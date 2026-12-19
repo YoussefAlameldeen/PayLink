@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using PayLink.Application.Billers;
+using PayLink.Application.Events;
 using PayLink.Application.Interfaces;
-using PayLink.Application.Notifications;
 using PayLink.Application.PaymentStates;
 using PayLink.Domain.Entities;
 
@@ -19,7 +19,7 @@ public class PaymentService : IPaymentService
     private readonly IBillerAdapterResolver _billerAdapterResolver;
     private readonly IPaymentStateMachine _stateMachine;
     private readonly IFraudCheckService _fraudCheckService;
-    private readonly IPaymentNotifier _paymentNotifier;
+    private readonly IEventPublisher _eventPublisher;
 
     // Hard case 4: two payments from the same wallet at the same moment must
     // not both pass the balance check. One lock per wallet id serializes the
@@ -29,14 +29,14 @@ public class PaymentService : IPaymentService
 
     public PaymentService(IPayLinkDbContext context, IFeeService feeService,
         IBillerAdapterResolver billerAdapterResolver, IPaymentStateMachine stateMachine,
-        IFraudCheckService fraudCheckService, IPaymentNotifier paymentNotifier)
+        IFraudCheckService fraudCheckService, IEventPublisher eventPublisher)
     {
         _context = context;
         _feeService = feeService;
         _billerAdapterResolver = billerAdapterResolver;
         _stateMachine = stateMachine;
         _fraudCheckService = fraudCheckService;
-        _paymentNotifier = paymentNotifier;
+        _eventPublisher = eventPublisher;
     }
 
     public async Task<Payment> PayAsync(int customerId, int serviceId, decimal amountDue, int? agentId, string idempotencyKey, string billerInput)
@@ -221,7 +221,7 @@ public class PaymentService : IPaymentService
         });
 
         await _context.SaveChangesAsync();
-        await _paymentNotifier.NotifyAsync(payment, "Failed"); // reuse the "money returned" template
+        await _eventPublisher.PublishPaymentFinishedAsync(new PaymentFinishedEvent(payment.Id, "Failed")); // reuse the "money returned" template
 
         return payment;
     }
@@ -285,7 +285,7 @@ public class PaymentService : IPaymentService
         await _context.SaveChangesAsync();
 
         // Tell every notification channel the payment succeeded (FR-22).
-        await _paymentNotifier.NotifyAsync(payment, "Completed");
+        await _eventPublisher.PublishPaymentFinishedAsync(new PaymentFinishedEvent(payment.Id, "Completed"));
     }
 
     private async Task FailAndRefundAsync(Wallet wallet, Payment payment, string reason)
@@ -300,7 +300,7 @@ public class PaymentService : IPaymentService
         await _context.SaveChangesAsync();
 
         // Tell every notification channel the payment failed (FR-22).
-        await _paymentNotifier.NotifyAsync(payment, "Failed");
+        await _eventPublisher.PublishPaymentFinishedAsync(new PaymentFinishedEvent(payment.Id, "Failed"));
     }
 
     // FR-17: the agent earns 40% of the service fee. Agents are paid through
