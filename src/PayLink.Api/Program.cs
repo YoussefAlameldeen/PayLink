@@ -44,6 +44,13 @@ builder.Services.AddScoped<IPaymentObserver, SmsObserver>();
 builder.Services.AddScoped<IPaymentObserver, PushObserver>();
 builder.Services.AddScoped<IPaymentNotifier, PaymentNotifier>();
 
+// Notifications are event-driven: PaymentService only publishes, this
+// consumer is what actually sends the SMS/push (section 3.4 architecture evolution).
+var rabbitMqHost = builder.Configuration["RabbitMq:HostName"] ?? "localhost";
+builder.Services.AddSingleton<PayLink.Application.Events.IEventPublisher>(
+    _ => new PayLink.Infrastructure.Messaging.RabbitMqEventPublisher(rabbitMqHost));
+builder.Services.AddHostedService(provider => new PayLink.Api.RabbitMqNotificationConsumer(provider, rabbitMqHost));
+
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddHostedService<PayLink.Api.UnknownPaymentRetryJob>();
 
