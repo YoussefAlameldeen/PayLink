@@ -106,6 +106,7 @@ app.UseStaticFiles();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapGet("/health", () => Results.Ok("Healthy")); // used by CI's post-deploy check
 
 app.Run();
 
