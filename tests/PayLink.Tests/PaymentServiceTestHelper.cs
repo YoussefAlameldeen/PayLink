@@ -50,7 +50,8 @@ public static class PaymentServiceTestHelper
             new PushObserver(db, new MockPushGateway())
         });
 
-        var paymentService = new PaymentService(db, feeService, billerResolver, stateMachine, fraudCheckService, notifier);
+        var eventPublisher = new InProcessEventPublisher(db, notifier);
+        var paymentService = new PaymentService(db, feeService, billerResolver, stateMachine, fraudCheckService, eventPublisher);
         return (db, paymentService);
     }
 
