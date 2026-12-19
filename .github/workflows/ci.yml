@@ -17,6 +17,9 @@ jobs:
       - name: Restore
         run: dotnet restore
 
+      - name: Lint (dotnet format)
+        run: dotnet format --verify-no-changes
+
       - name: Build
         run: dotnet build --no-restore --configuration Release
 
@@ -25,3 +28,31 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t paylink-api .
+
+  deploy-and-health-check:
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the full stack locally
+        run: docker compose up -d --build
+
+      - name: Wait for the Api, then hit /health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8080/health; then
+              echo "Healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Api never became healthy - rolling back (docker compose down)"
+          docker compose logs api
+          docker compose down
+          exit 1
+
+      - name: Tear down
+        if: always()
+        run: docker compose down
